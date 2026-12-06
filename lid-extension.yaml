@@ -1,0 +1,8 @@
+format: 1
+name: github
+title: GitHub
+description: >-
+  Signs the agent in to GitHub: gh and git work in the sandbox with your token (which the
+  sandbox never holds), and GitHub's remote MCP server is available if you turn it on.
+integrations:
+  - integrations/github.yaml

@@ -1,0 +1,76 @@
+name: github
+title: GitHub
+description: >-
+  Signs gh and git in to GitHub with a personal access token, so the agent can clone, push a
+  branch and open a pull request. Optionally adds GitHub's remote MCP server.
+min_size: null
+instructions: |
+  `gh` and git are signed in to GitHub. Work on a branch; push it and open a pull request
+  with `gh pr create`. Never push to a repository's default branch.
+parameters:
+  - name: git_name
+    title: Git name
+    description: The name on the agent's commits (git's user.name).
+    scope: instance
+    kind: string
+    required: true
+    max_length: 200
+  - name: git_email
+    title: Git email
+    description: The email on the agent's commits (git's user.email).
+    scope: instance
+    kind: string
+    required: true
+    max_length: 254
+    pattern: "[^@\\s]+@[^@\\s]+"
+  - name: git
+    title: gh and git
+    description: Sign gh and git in to GitHub (writes ~/.config/gh/hosts.yml and ~/.git-credentials on every boot).
+    scope: attachment
+    kind: bool
+    default: true
+  - name: mcp
+    title: GitHub MCP server
+    description: Give the agent GitHub's remote MCP server (api.githubcopilot.com).
+    scope: attachment
+    kind: bool
+    default: false
+credentials:
+  - name: github
+    title: GitHub personal access token
+    description: >-
+      A classic token with the repo scope, or a fine-grained token with Contents and Pull
+      requests read and write, plus Metadata read.
+    accepts:
+      - type: static-secret
+        rules:
+          hosts: [github.com, api.github.com, api.githubcopilot.com]
+          placements:
+            - {in: header, name: authorization, format: "Bearer {secret}"}
+            - {in: basic, part: either}
+          test: {method: GET, url: "https://api.github.com/user"}
+files:
+  - path: /home/lid/.config/gh/hosts.yml
+    source: files/gh-hosts.yml
+    mode: "0600"
+    owner: lid
+    write: boot
+    when: {param: git}
+  - path: /home/lid/.git-credentials
+    source: files/git-credentials
+    mode: "0600"
+    owner: lid
+    write: boot
+    when: {param: git}
+scripts:
+  - source: scripts/git-setup.sh
+    run: boot
+    timeout_s: 60
+    when: {param: git}
+mcp:
+  - name: github
+    transport: http
+    url: "https://api.githubcopilot.com/mcp/"
+    headers:
+      Authorization: "Bearer {{credentials.github}}"
+    when: {param: mcp}
