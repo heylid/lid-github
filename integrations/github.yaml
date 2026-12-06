@@ -72,7 +72,7 @@ scripts:
     timeout_s: 60
     when: {param: git}
 mcp:
-  - name: github
+  - name: mcp
     transport: http
     url: "https://api.githubcopilot.com/mcp/"
     headers:
