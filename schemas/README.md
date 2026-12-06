@@ -6,4 +6,4 @@ copied here because this public repository's CI cannot read a private one. Copy 
 the lid-profiles commit this repository's pinned commit is built against, and name that
 commit here.
 
-Copied from: (not yet; lid-profiles had not committed the schemas)
+Copied from: heylid/lid-profiles at 0a760f3e415dca312451eebce62c49cb98777398 (epic-99-extensions).
