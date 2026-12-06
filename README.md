@@ -71,8 +71,14 @@ Notes on the files:
   the token. Checked with `gh` 2.98; the sandbox image installs 2.105.
 - Turning `git` off later does not remove the files written while it was on: they stay in
   sandboxes that already have them.
-- The script only sets values with `git config --global`, so it is safe to run on every boot.
-  The name and email go through `{{params.x | shell}}`, so they are quoted for the shell.
+- The script sets git's credential helper, `user.name` and `user.email` only when each is
+  unset, or when an earlier run of the script set them (it records that as `git config
+  --global lid.owner lid-github`). If something else already set one, the script fails and
+  names the setting ("git's user.name is already set by something else; not changing it"),
+  and changes nothing. A changed name or email on the same instance still updates them, and
+  running it on every boot changes nothing. The marker is the same for every instance, since
+  a profile attaches at most one GitHub instance. The name and email go through
+  `{{params.x | shell}}`, so they are quoted for the shell.
 
 ## For extension authors
 
@@ -83,9 +89,9 @@ This repository is a worked example of it.
 
 ## Development
 
-CI (`.github/workflows/ci.yml`) validates the manifests against the JSON Schemas and runs
-[shellcheck](https://www.shellcheck.net/) on the scripts. Run the lint locally with
-`scripts/lint.sh`, and the schema check with `pip install jsonschema pyyaml` and
+CI (`.github/workflows/ci.yml`) validates the manifests against the JSON Schemas, runs
+[shellcheck](https://www.shellcheck.net/) on the scripts and runs `scripts/test.sh`. Run the lint locally with
+`scripts/lint.sh`, the script's tests with `scripts/test.sh`, and the schema check with `pip install jsonschema pyyaml` and
 `python3 -I scripts/validate.py`.
 
 The schemas belong to lid-profiles, which is private, so copies are vendored in `schemas/`
