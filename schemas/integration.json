@@ -122,6 +122,7 @@
         "mode": { "type": "string", "pattern": "^[0-7]{3,4}$" },
         "owner": { "enum": ["lid", "root"] },
         "write": { "enum": ["create", "boot"] },
+        "if_exists": { "enum": ["replace", "fail"] },
         "when": { "$ref": "#/definitions/when" }
       }
     },
