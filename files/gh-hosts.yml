@@ -1,7 +1,7 @@
 github.com:
     users:
         lid:
-            oauth_token: {{credentials.github}}
+            oauth_token: "{{credentials.github}}"
     git_protocol: https
     user: lid
-    oauth_token: {{credentials.github}}
+    oauth_token: "{{credentials.github}}"

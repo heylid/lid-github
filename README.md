@@ -17,8 +17,8 @@ as you:
 - The agent is told to work on a branch and never push to a repository's default branch.
 
 The token never enters the sandbox. The sandbox holds a stand-in value, and Lid's egress
-proxy replaces it with the real token on requests to `github.com`, `api.github.com` and
-`api.githubcopilot.com` (in an `Authorization: Bearer` header, or in `Authorization: Basic`,
+proxy replaces it with the real token on requests to `github.com`, `api.github.com`,
+`uploads.github.com` (`gh release upload`), `gist.github.com` and `api.githubcopilot.com` (in an `Authorization: Bearer` header, or in `Authorization: Basic`,
 which is what git sends).
 
 ### Settings
@@ -38,6 +38,15 @@ credential and shows the hosts it will be sent to). It needs:
 - a **classic** token with the `repo` scope; or
 - a **fine-grained** token with **Contents** and **Pull requests** read and write, plus
   **Metadata** read, on the repositories the agent works in.
+
+Also:
+
+- To push changes to `.github/workflows`, a classic token needs `workflow`, and a
+  fine-grained token needs **Workflows** read and write.
+- With `mcp` on, the toolsets need more: **Issues** and **Actions** permissions for a
+  fine-grained token.
+- A fine-grained token covers one owner (a user or an organization), and an organization may
+  need to approve it before it works.
 
 The agent can do anything the token can, so give it the narrowest token that works.
 
@@ -60,6 +69,8 @@ Notes on the files:
   `gh` 2.40 and later read. The older flat layout makes `gh` call the API to migrate the file
   on first use. The login under `users:` is a label (`lid`); `gh` does not check it against
   the token. Checked with `gh` 2.98; the sandbox image installs 2.105.
+- Turning `git` off later does not remove the files written while it was on: they stay in
+  sandboxes that already have them.
 - The script only sets values with `git config --global`, so it is safe to run on every boot.
   The name and email go through `{{params.x | shell}}`, so they are quoted for the shell.
 
@@ -78,8 +89,12 @@ CI (`.github/workflows/ci.yml`) validates the manifests against the JSON Schemas
 `python3 -I scripts/validate.py`.
 
 The schemas belong to lid-profiles, which is private, so copies are vendored in `schemas/`
-(see [`schemas/README.md`](schemas/README.md)). While `schemas/` has no schema files, the
-schema check is skipped.
+(see [`schemas/README.md`](schemas/README.md)); the schema job fails if they are missing.
+Re-vendor them whenever lid-profiles' schemas change, and update the commit named there.
+`validate.py` checks less than lid-profiles' build does: it checks the JSON Schema and that
+`source` files exist, but not the templates (unknown parameters or slots), `when`, the
+credential rules or the size limits. A manifest that passes CI can still be refused by the
+build.
 
 A change to a parameter, a slot or an integration's name is a breaking change to every Lid
 organization using the extension: Lid refuses to pin it without a migration.

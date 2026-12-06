@@ -5,8 +5,9 @@ description: >-
   branch and open a pull request. Optionally adds GitHub's remote MCP server.
 min_size: null
 instructions: |
-  `gh` and git are signed in to GitHub. Work on a branch; push it and open a pull request
-  with `gh pr create`. Never push to a repository's default branch.
+  When `gh auth status` shows GitHub, `gh` and git are signed in to it. Work on a branch;
+  push it and open a pull request with `gh pr create`. Never push to a repository's default
+  branch.
 parameters:
   - name: git_name
     title: Git name
@@ -39,12 +40,15 @@ credentials:
   - name: github
     title: GitHub personal access token
     description: >-
-      A classic token with the repo scope, or a fine-grained token with Contents and Pull
-      requests read and write, plus Metadata read.
+      A classic token with the repo scope (add workflow to push changes to
+      .github/workflows), or a fine-grained token with Contents and Pull requests read and
+      write, plus Metadata read (add Workflows for .github/workflows, and Issues and Actions
+      if the MCP server is on). A fine-grained token covers one owner, and an organization
+      may need to approve it.
     accepts:
       - type: static-secret
         rules:
-          hosts: [github.com, api.github.com, api.githubcopilot.com]
+          hosts: [github.com, api.github.com, uploads.github.com, gist.github.com, api.githubcopilot.com]
           placements:
             - {in: header, name: authorization, format: "Bearer {secret}"}
             - {in: basic, part: either}
