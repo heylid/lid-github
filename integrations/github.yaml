@@ -73,4 +73,9 @@ mcp:
     url: "https://api.githubcopilot.com/mcp/"
     headers:
       Authorization: "Bearer {{credentials.github}}"
+      # Lid offers a session at most 96 MCP tools in all (100 per server), and GitHub's
+      # default toolsets are larger than a coding agent needs. This set is 49 tools (counted
+      # from github-mcp-server's README): context 4, repos 20, issues 10, pull_requests 10,
+      # actions 4, git 1. Unknown toolset names are ignored by GitHub.
+      X-MCP-Toolsets: "context,repos,issues,pull_requests,actions,git"
     when: {param: mcp}

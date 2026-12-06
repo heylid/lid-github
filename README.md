@@ -11,7 +11,9 @@ as you:
 - `gh` and `git` are signed in (over HTTPS), so the agent clones, pushes a branch and opens
   pull requests with `gh pr create`. Its commits carry the name and email you set.
 - Optionally, GitHub's remote MCP server (`https://api.githubcopilot.com/mcp/`) is added to
-  the agent's tools.
+  the agent's tools. It offers the toolsets `context`, `repos`, `issues`, `pull_requests`,
+  `actions` and `git` (about 49 tools), set with the `X-MCP-Toolsets` header, so GitHub does
+  not use up the session's tool budget (Lid offers at most 96 MCP tools in all).
 - The agent is told to work on a branch and never push to a repository's default branch.
 
 The token never enters the sandbox. The sandbox holds a stand-in value, and Lid's egress
