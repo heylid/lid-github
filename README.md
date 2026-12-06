@@ -1,0 +1,87 @@
+# lid-github
+
+The GitHub extension for [Lid](https://heylid.com), and the first extension built on Lid's
+extension format. It is built into Lid: Lid pins a commit of this repository and ships it.
+
+## What it does
+
+Add the **GitHub** integration to a profile and every sandbox of that profile can use GitHub
+as you:
+
+- `gh` and `git` are signed in (over HTTPS), so the agent clones, pushes a branch and opens
+  pull requests with `gh pr create`. Its commits carry the name and email you set.
+- Optionally, GitHub's remote MCP server (`https://api.githubcopilot.com/mcp/`) is added to
+  the agent's tools.
+- The agent is told to work on a branch and never push to a repository's default branch.
+
+The token never enters the sandbox. The sandbox holds a stand-in value, and Lid's egress
+proxy replaces it with the real token on requests to `github.com`, `api.github.com` and
+`api.githubcopilot.com` (in an `Authorization: Bearer` header, or in `Authorization: Basic`,
+which is what git sends).
+
+### Settings
+
+| Where | Name | Meaning |
+|---|---|---|
+| Integration | Git name, Git email | `user.name` and `user.email` for commits (required). |
+| Integration | GitHub personal access token | A credential slot, see below. |
+| Attachment | `git` (default on) | Sign `gh` and git in. Writes `~/.config/gh/hosts.yml` and `~/.git-credentials` (mode `0600`) and sets git's credential helper and identity, on every boot. |
+| Attachment | `mcp` (default off) | Add GitHub's remote MCP server. |
+
+### The token
+
+Create a personal access token on GitHub and give it to the integration (Lid stores it as a
+credential and shows the hosts it will be sent to). It needs:
+
+- a **classic** token with the `repo` scope; or
+- a **fine-grained** token with **Contents** and **Pull requests** read and write, plus
+  **Metadata** read, on the repositories the agent works in.
+
+The agent can do anything the token can, so give it the narrowest token that works.
+
+## How it is laid out
+
+```
+lid-extension.yaml          the extension: name, title, its integrations
+integrations/github.yaml    the integration: parameters, credential slot, files, scripts, MCP, instructions
+files/                      file contents, inlined into the manifest at build (`source:`)
+scripts/git-setup.sh        the boot script (git's credential helper and identity)
+schemas/                    vendored JSON Schemas (see below)
+scripts/validate.py, lint.sh  what CI runs
+```
+
+Notes on the files:
+
+- Files are written on every boot, so each is a whole valid file. `{{credentials.github}}`
+  becomes the sandbox's stand-in value when the file is written.
+- `hosts.yml` uses the multi-account layout (`users:` plus `user:` and `oauth_token:`) that
+  `gh` 2.40 and later read. The older flat layout makes `gh` call the API to migrate the file
+  on first use. The login under `users:` is a label (`lid`); `gh` does not check it against
+  the token. Checked with `gh` 2.98; the sandbox image installs 2.105.
+- The script only sets values with `git config --global`, so it is safe to run on every boot.
+  The name and email go through `{{params.x | shell}}`, so they are quoted for the shell.
+
+## For extension authors
+
+The format (manifest, parameters, credential slots, templates, `when`, validation, how Lid
+builds and pins an extension) is specified in
+[`docs/extensions.md` in lid-system-docs](https://github.com/heylid/lid-system-docs/blob/main/docs/extensions.md).
+This repository is a worked example of it.
+
+## Development
+
+CI (`.github/workflows/ci.yml`) validates the manifests against the JSON Schemas and runs
+[shellcheck](https://www.shellcheck.net/) on the scripts. Run the lint locally with
+`scripts/lint.sh`, and the schema check with `pip install jsonschema pyyaml` and
+`python3 -I scripts/validate.py`.
+
+The schemas belong to lid-profiles, which is private, so copies are vendored in `schemas/`
+(see [`schemas/README.md`](schemas/README.md)). While `schemas/` has no schema files, the
+schema check is skipped.
+
+A change to a parameter, a slot or an integration's name is a breaking change to every Lid
+organization using the extension: Lid refuses to pin it without a migration.
+
+## License
+
+MIT, see [`LICENSE`](LICENSE).
