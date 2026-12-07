@@ -1,0 +1,85 @@
+name: github
+title: GitHub
+description: >-
+  Signs gh and git in to GitHub with a personal access token, so the agent can clone, push a
+  branch and open a pull request. Optionally adds GitHub's remote MCP server.
+min_size: null
+instructions: |
+  When `gh auth status` shows GitHub, `gh` and git are signed in to it. Work on a branch;
+  push it and open a pull request with `gh pr create`. Never push to a repository's default
+  branch.
+parameters:
+  - name: git_name
+    title: Git name
+    description: The name on the agent's commits (git's user.name).
+    scope: instance
+    kind: string
+    required: true
+    max_length: 200
+  - name: git_email
+    title: Git email
+    description: The email on the agent's commits (git's user.email).
+    scope: instance
+    kind: string
+    required: true
+    max_length: 254
+    pattern: "[^@\\s]+@[^@\\s]+"
+  - name: git
+    title: gh and git
+    description: Sign gh and git in to GitHub (writes ~/.config/gh/hosts.yml and ~/.git-credentials on every boot).
+    scope: attachment
+    kind: bool
+    default: true
+  - name: mcp
+    title: GitHub MCP server
+    description: Give the agent GitHub's remote MCP server (api.githubcopilot.com).
+    scope: attachment
+    kind: bool
+    default: false
+credentials:
+  - name: github
+    title: GitHub personal access token
+    description: >-
+      A classic token with the repo scope (add workflow to push changes to
+      .github/workflows), or a fine-grained token with Contents and Pull requests read and
+      write, plus Metadata read (add Workflows for .github/workflows, and Issues and Actions
+      if the MCP server is on). A fine-grained token covers one owner, and an organization
+      may need to approve it.
+    accepts:
+      - type: static-secret
+        rules:
+          hosts: [github.com, api.github.com, uploads.github.com, gist.github.com, api.githubcopilot.com]
+          placements:
+            - {in: header, name: authorization, format: "Bearer {secret}"}
+            - {in: basic, part: either}
+          test: {method: GET, url: "https://api.github.com/user"}
+files:
+  - path: /home/lid/.config/gh/hosts.yml
+    source: files/gh-hosts.yml
+    mode: "0600"
+    owner: lid
+    write: boot
+    when: {param: git}
+  - path: /home/lid/.git-credentials
+    source: files/git-credentials
+    mode: "0600"
+    owner: lid
+    write: boot
+    when: {param: git}
+scripts:
+  - source: scripts/git-setup.sh
+    run: boot
+    timeout_s: 60
+    when: {param: git}
+mcp:
+  - name: mcp
+    transport: http
+    url: "https://api.githubcopilot.com/mcp/"
+    headers:
+      Authorization: "Bearer {{credentials.github}}"
+      # Lid offers a session at most 96 MCP tools in all (100 per server), and GitHub's
+      # default toolsets are larger than a coding agent needs. This set is 49 tools (counted
+      # from github-mcp-server's README): context 4, repos 20, issues 10, pull_requests 10,
+      # actions 4, git 1. Unknown toolset names are ignored by GitHub.
+      X-MCP-Toolsets: "context,repos,issues,pull_requests,actions,git"
+    when: {param: mcp}
