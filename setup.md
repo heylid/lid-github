@@ -23,7 +23,7 @@ The agent can do anything the token can. Give it the narrowest token that works.
 | Choose | When |
 |---|---|
 | **Fine-grained token** (recommended) | The repositories belong to one user or one organization. You can pick the repositories and permissions. |
-| **Tokens (classic)** | The repositories belong to several owners, you work on a public repository you don't own, or your organization doesn't allow fine-grained tokens. A classic token reaches every repository you can. |
+| **Tokens (classic)** | The repositories belong to several owners, you are an outside or repository collaborator (not a member), you write to a public repository you don't own, or your organization doesn't allow fine-grained tokens. A classic token reaches every repository you can. |
 
 Sources: [Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
 
@@ -71,13 +71,13 @@ read public resources until an organization owner approves it.
 
 | What you see | Cause and fix |
 |---|---|
-| `Bad credentials` or `HTTP 401` from `gh`, git asks for a password or `Authentication failed` | The token is wrong, expired or revoked. Create a new one and replace the credential. |
-| `Repository not found` (404) on clone or push, for a repository you can open | The token doesn't cover that repository: for a fine-grained token, add the repository, or the resource owner is wrong. Or the token is still pending approval. |
-| `Resource not accessible by personal access token` (403) | A fine-grained token lacks the permission. Add the one named by the call (Contents, Pull requests, Workflows, Issues or Actions) and save. |
-| `Permission to <repo> denied`, push refused | Contents is Read-only, or you have no write access to the repository. For a repository you don't own, fork it (or use a classic token). |
-| `refusing to allow a Personal Access Token to create or update workflow ... without workflow scope` | Add the `workflow` scope (classic) or **Workflows**: Read and write (fine-grained). |
-| `Resource protected by organization SAML enforcement. You must grant your Personal Access token access to this organization.` | Classic token: Settings, Developer settings, Personal access tokens, **Configure SSO** next to the token, **Authorize** the organization. For a fine-grained token, pick the organization as resource owner when creating it. |
-| 403 naming the organization's token policy, or the organization missing from **Resource owner** | An organization owner restricts tokens (Organization settings, Personal access tokens, Settings). Ask an owner to allow the token type, or to approve the pending token (**Require administrator approval**). An enterprise policy overrides the organization's. |
+| `gh` answers HTTP 401 (bad credentials), or git asks for a password or fails to authenticate | The token is wrong, expired or revoked. Create a new one and replace the credential. |
+| `Repository not found` (404) on clone or push, for a repository you can open | The token doesn't cover that repository: for a fine-grained token, add the repository, or the resource owner is wrong. Or the token is still pending approval, or you are an outside or repository collaborator, who can use only a classic token. |
+| A 403 saying the token can't access the resource | A fine-grained token lacks the permission. Add the one named by the call (Contents, Pull requests, Workflows, Issues or Actions) and save. |
+| A push is refused with a permission-denied message | Contents is Read-only, or you have no write access to the repository. For a repository you don't own, fork it (or use a classic token). |
+| A push that changes `.github/workflows` is refused because the token lacks the workflow scope | Add the `workflow` scope (classic) or **Workflows**: Read and write (fine-grained). |
+| An error saying the resource is protected by organization SAML enforcement and the token must be granted access to the organization | Classic token: Settings, Developer settings, Personal access tokens, **Configure SSO** next to the token, **Authorize** the organization. For a fine-grained token, pick the organization as resource owner when creating it. |
+| 403 naming the organization's token policy, or the organization missing from **Resource owner** | An organization owner restricts tokens (Organization settings, Personal access tokens, Settings). Ask an owner to allow the token type, or to approve the pending token (the policy **Require approval of fine-grained personal access tokens**, under Organization settings, Personal access tokens, Settings). An enterprise policy overrides the organization's. |
 | The integration fails at boot: `git's user.name is already set by something else; not changing it` (or `credential.helper`, `user.email`) | The sandbox image or another integration already set git's identity or credential helper. Remove that setting, or turn the attachment's `git` off and sign in some other way. |
 | MCP tools are missing or answer 403 | `mcp` is off, or the token lacks Issues or Actions. A fine-grained token covers one owner only. |
 
@@ -85,4 +85,4 @@ Sources: [Setting a personal access token policy for your organization](https://
 [Authorizing a personal access token for use with SAML single sign-on](https://docs.github.com/en/enterprise-cloud@latest/authentication/authenticating-with-saml-single-sign-on/authorizing-a-personal-access-token-for-use-with-saml-single-sign-on),
 [Permissions required for fine-grained personal access tokens](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens),
 [GitHub's remote MCP server](https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md).
-Error wording is GitHub's and may differ.
+GitHub's error wording varies, so this table describes symptoms.
