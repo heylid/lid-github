@@ -6,5 +6,6 @@ copied here because this public repository's CI cannot read a private one. Copy 
 the lid-profiles commit this repository's pinned commit is built against, and name that
 commit here.
 
-Copied from: heylid/lid-profiles at a62cf7517a3a7d368caacc5e4ef9699799566e53
-(`main`, after epic heylid/lid-system-docs#109).
+Copied from: heylid/lid-profiles at 17265326901f83118e3b130cbf7bc499cae9cbe4
+(branch `epic-139-onboarding`, epic heylid/lid-system-docs#139: `main` plus the `setup` key of
+`extension.json`). Re-vendor from `main` once that branch has merged.
