@@ -34,4 +34,5 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: pip install jsonschema==4.23.0 pyyaml==6.0.2
       - run: scripts/test.sh
