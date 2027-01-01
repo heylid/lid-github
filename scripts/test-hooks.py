@@ -65,8 +65,8 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("bad-credential-slot", root, "credential_slot nope")
 
     root = fresh(tmp)
-    mutate(root, lambda d: d["registration"]["targets"].update(param="nope"))
-    expect("bad-targets-param", root, "targets param nope")
+    mutate(root, lambda d: d["registration"]["targets"].update(parameter="nope"))
+    expect("bad-targets-parameter", root, "targets parameter nope")
 
     root = fresh(tmp)
     mutate(root, lambda d: d.update(integration="nope"))

@@ -33,7 +33,7 @@ registration:
     # manual entry remains the fallback (IN9), and omission from a listing never deletes
     # an existing registration.
     kind: param
-    param: repositories
+    parameter: repositories
 types:
   - name: github.pull_request
     title: GitHub pull request
