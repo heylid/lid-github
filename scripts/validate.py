@@ -110,13 +110,13 @@ for rel in ext.get("hooks", []):
         errors.append(f"{rel}: registration credential_slot {slot} is not a credential slot of {doc['integration']}")
     targets = registration.get("targets", {})
     if targets.get("kind") in ("param", "component_list"):
-        param = params.get(targets.get("param"))
-        if param is None:
-            errors.append(f"{rel}: targets param {targets.get('param')} is not a parameter of {doc['integration']}")
-        elif param.get("scope") != "instance":
-            errors.append(f"{rel}: targets param {targets.get('param')} must have scope instance")
-    elif targets.get("kind") == "singleton" and targets.get("param") is not None:
-        errors.append(f"{rel}: targets kind singleton must not name a param")
+        parameter = params.get(targets.get("parameter"))
+        if parameter is None:
+            errors.append(f"{rel}: targets parameter {targets.get('parameter')} is not a parameter of {doc['integration']}")
+        elif parameter.get("scope") != "instance":
+            errors.append(f"{rel}: targets parameter {targets.get('parameter')} must have scope instance")
+    elif targets.get("kind") == "singleton" and targets.get("parameter") is not None:
+        errors.append(f"{rel}: targets kind singleton must not name a parameter")
     seen = set()
     prefix = f"{doc['integration']}."
     for event_type in doc.get("types", []):

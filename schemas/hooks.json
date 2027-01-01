@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://heylid.com/schemas/lid-extension-hooks.json",
   "title": "A hooks declaration file of an extension",
-  "description": "Epic heylid/lid-system-docs#230 (IN1). One file declares the hooks behaviour of one integration in the same extension: its signature scheme, its optional component (built-in {name, path} or custom {name, build, output, version?}), its registration mode and targets, an optional guide, and its event types. This vendored copy is lid-github's CI schema for the shape as declared here; lid-profiles owns the ingest validator, which also checks names across the manifest (integration exists, credential_slot exists, targets param exists, type names prefixed by the integration, mode/component agreement) -- scripts/validate.py mirrors those checks for CI.",
+  "description": "Epic heylid/lid-system-docs#230 (IN1). One file declares the hooks behaviour of one integration in the same extension: its signature scheme, its optional component (built-in {name, path} or custom {name, build, output, version?}), its registration mode and targets, an optional guide, and its event types. This vendored copy is lid-github's CI schema for the shape as declared here; lid-profiles owns the ingest validator, which also checks names across the manifest (integration exists, credential_slot exists, targets parameter exists, type names prefixed by the integration, mode/component agreement) -- scripts/validate.py mirrors those checks for CI.",
   "type": "object",
   "additionalProperties": false,
   "required": ["integration", "signature", "types"],
@@ -73,11 +73,11 @@
       "required": ["kind"],
       "properties": {
         "kind": { "enum": ["param", "component_list", "singleton"] },
-        "param": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
+        "parameter": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
       },
       "anyOf": [
-        { "properties": { "kind": { "const": "param" } }, "required": ["kind", "param"] },
-        { "properties": { "kind": { "const": "component_list" } }, "required": ["kind", "param"] },
+        { "properties": { "kind": { "const": "param" } }, "required": ["kind", "parameter"] },
+        { "properties": { "kind": { "const": "component_list" } }, "required": ["kind", "parameter"] },
         { "properties": { "kind": { "const": "singleton" } }, "required": ["kind"] }
       ]
     },
