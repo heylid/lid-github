@@ -109,6 +109,8 @@ for rel in ext.get("hooks", []):
     if slot is not None and slot not in slots:
         errors.append(f"{rel}: registration credential_slot {slot} is not a credential slot of {doc['integration']}")
     targets = registration.get("targets", {})
+    if targets.get("kind") == "component_list" and component is None:
+        errors.append(f"{rel}: targets kind component_list needs a component (its list_targets op)")
     if targets.get("kind") in ("param", "component_list"):
         parameter = params.get(targets.get("parameter"))
         if parameter is None:

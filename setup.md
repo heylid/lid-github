@@ -73,10 +73,12 @@ read public resources until an organization owner approves it.
 
 ## Webhooks (optional)
 
-If you want Lid handlers to fire on GitHub events, name the repositories in the instance's
-**Webhook repositories** setting (one `owner/name` per line), then press **Install** on the
-instance's Webhooks panel. Nothing is installed when you save: installation is that explicit
-press, per repository, and **Uninstall** removes the webhooks Lid installed. Lid installs one
+If you want Lid handlers to fire on GitHub events, press **Edit** beside **Repositories (N)**
+on the instance's Webhooks panel: the modal lists the repositories already installed (remove
+any), suggests the repositories your token administers for you to search and add, and still
+takes a manual `owner/name`. **Save** presses **Install** with that set — nothing is installed
+when you save settings: installation is that explicit press, per repository, and **Uninstall**
+removes the webhooks Lid installed. Lid installs one
 webhook per repository, for pull requests and issues, pointing at Lid's receiver; GitHub signs
 each delivery and Lid verifies it before firing.
 

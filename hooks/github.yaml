@@ -28,11 +28,14 @@ registration:
   credential_slot: github
   targets:
     # Repositories to install a webhook in are named by the instance's `repositories`
-    # parameter (integrations/github.yaml): one `owner/name` per entry. The component's
-    # list_targets suggests repositories the token administers where GitHub exposes that;
+    # parameter (integrations/github.yaml): one `owner/name` per entry. `component_list`
+    # (not `param`): the component's list_targets suggests repositories the token
+    # administers where GitHub exposes that, and the Webhooks section shows them in the
+    # count/Edit modal (like GitHub secrets: installed entries removable, searchable adds);
     # manual entry remains the fallback (IN9), and omission from a listing never deletes
-    # an existing registration.
-    kind: param
+    # an existing registration. The parameter stays `multiline`, so stored values keep
+    # the one-per-line encoding profiles already reads and writes back.
+    kind: component_list
     parameter: repositories
 types:
   - name: github.pull_request

@@ -67,7 +67,10 @@ event types for epic #230: `github.pull_request` and `github.issues`, delivered 
 with subset JSON Schemas carrying titles, descriptions and examples. Registration mode is
 `component`: the `github` hooks component (`hooks/component/`, slug `github`) installs one
 repository webhook per entry in the instance's **Webhook repositories** parameter
-(`repositories`), via lid-extensions hostcalls with the `github` credential slot applied
+(`repositories`, a `component_list` target: the Webhooks section shows **Repositories (N)**
+with an Edit modal listing the installed repositories — each removable, with admins-it
+repositories searchable to add and manual `owner/name` entry as fallback — and Save presses
+Install), via lid-extensions hostcalls with the `github` credential slot applied
 host-side. Its ops are `register` (create the webhook, secret sent as a host-substituted
 marker), `unregister` (delete by stored webhook id, 404-tolerant), `status` (installed vs
 missing) and `list_targets` (repositories the token administers, where GitHub exposes
