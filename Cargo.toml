@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["hooks/component", "tools/componentize"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+publish = false
+
+# The component's build (scripts/build-component.sh): small, no debug info, no paths, one
+# codegen unit, so two builds give the same bytes.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true
+incremental = false
