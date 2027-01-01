@@ -44,3 +44,5 @@ if bash "$tmp/run.sh" 2> /dev/null; then fail "ran over foreign helpers"; fi
 echo "git-setup tests passed"
 
 scripts/test-setup-guide.sh
+
+python3 -I scripts/test-hooks.py

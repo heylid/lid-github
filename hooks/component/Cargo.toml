@@ -1,0 +1,17 @@
+[package]
+name = "lid-github-hooks"
+version = "0.1.0"
+description = "The `github` hooks component: a wasm component for Lid (lid:hooks-component@0.1.0) that installs, removes, checks and lists GitHub repository webhooks."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "github_hooks"
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+wit-bindgen = { version = "0.64.0", default-features = false, features = ["macros", "realloc"] }

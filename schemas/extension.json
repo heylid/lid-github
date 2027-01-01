@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://heylid.com/schemas/lid-extension.json",
   "title": "lid-extension.yaml",
-  "description": "An extension's root file (epic heylid/lid-system-docs#99, contract 1.1; `credential_types`: epic heylid/lid-system-docs#96, contract §4). It has integrations, credential types, or both. `hooks` is reserved: an extension that sets it is refused.",
+  "description": "An extension's root file (epic heylid/lid-system-docs#99, contract 1.1; `credential_types`: epic heylid/lid-system-docs#96, contract §4; `hooks`: epic heylid/lid-system-docs#230, IN1). It has integrations, credential types, or both, and may declare hooks files for its integrations.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "name", "title"],
@@ -22,6 +22,14 @@
       "maxLength": 200
     },
     "integrations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+    },
+    "hooks": {
+      "description": "The extension's hooks declaration files (epic heylid/lid-system-docs#230, IN1), each a path to a hooks file declaring one integration's signature scheme, optional component, registration and event types. Format stays 1 (additive key). Hook files are validated by lid-profiles on ingest; see schemas/hooks.json for the shape CI checks.",
       "type": "array",
       "minItems": 1,
       "maxItems": 20,

@@ -14,6 +14,10 @@ as you:
   the agent's tools. It offers the toolsets `context`, `repos`, `issues`, `pull_requests`,
   `actions` and `git` (about 49 tools), set with the `X-MCP-Toolsets` header, so GitHub does
   not use up the session's tool budget (Lid offers at most 96 MCP tools in all).
+- Optionally, Lid receives GitHub events as hooks (epic #230): install a webhook in each
+  repository named under **Webhook repositories** and handlers fire on `github.pull_request`
+  and `github.issues`. Installing needs webhook-admin permission on the token, distinct
+  from the sandbox's `gh` permissions (see Setup guide, Webhooks).
 - The agent is told to work on a branch and never push to a repository's default branch.
 
 The token never enters the sandbox. The sandbox holds a stand-in value, and Lid's egress
@@ -27,6 +31,7 @@ which is what git sends).
 |---|---|---|
 | Integration | Git name, Git email | `user.name` and `user.email` for commits (required). |
 | Integration | GitHub personal access token | A credential slot, see below. |
+| Integration | Webhook repositories (optional) | Repositories (`owner/name`, one per line) Lid installs a GitHub webhook in for `github.pull_request`/`github.issues`. Empty is no webhooks. Needs webhook-admin permission on the token. |
 | Attachment | `git` (default on) | Sign `gh` and git in. Writes `~/.config/gh/hosts.yml` and `~/.git-credentials` (mode `0600`) and sets git's credential helper and identity, on every boot. |
 | Attachment | `mcp` (default off) | Add GitHub's remote MCP server. |
 
@@ -45,10 +50,31 @@ Also:
   fine-grained token needs **Workflows** read and write.
 - With `mcp` on, the toolsets need more: **Issues** and **Actions** permissions for a
   fine-grained token.
+- Only for webhooks: installing a webhook needs **Administration** read and write
+  (fine-grained) or repo admin via the classic `repo` scope, on each repository in
+  **Webhook repositories**. That is separate from (and not implied by) the Contents/Pull
+  requests permissions the sandbox's `gh` uses.
 - A fine-grained token covers one owner (a user or an organization), and an organization may
   need to approve it before it works.
 
 The agent can do anything the token can, so give it the narrowest token that works.
+
+## Hooks (webhooks in)
+
+`hooks/github.yaml` (named by `lid-extension.yaml`'s `hooks:`) declares this integration's
+event types for epic #230: `github.pull_request` and `github.issues`, delivered direct
+(signature-verified by Lid over `X-Hub-Signature-256`, secret generated per registration),
+with subset JSON Schemas carrying titles, descriptions and examples. Registration mode is
+`component`: the `github` hooks component (`hooks/component/`, slug `github`) installs one
+repository webhook per entry in the instance's **Webhook repositories** parameter
+(`repositories`), via lid-extensions hostcalls with the `github` credential slot applied
+host-side. Its ops are `register` (create the webhook, secret sent as a host-substituted
+marker), `unregister` (delete by stored webhook id, 404-tolerant), `status` (installed vs
+missing) and `list_targets` (repositories the token administers, where GitHub exposes
+that). The JSON contract, and the assumptions made about the still-landing lid-profiles
+ingest spellings, are in [`hooks/component/README.md`](hooks/component/README.md). Webhook
+installation needs Administration/repo-admin permission on the token, distinct from the
+sandbox's `gh` permissions; see the setup guide's Webhooks section.
 
 ## The setup guide
 
@@ -65,9 +91,13 @@ links; the provider's wording may change, so update the guide when it does.
 ## How it is laid out
 
 ```
-lid-extension.yaml          the extension: name, title, its setup guide, its integrations
+lid-extension.yaml          the extension: name, title, its setup guide, its integrations, its hooks files
 setup.md                    the setup guide (served to people and to Lid's setup agent)
 integrations/github.yaml    the integration: parameters, credential slot, files, scripts, MCP, instructions
+hooks/github.yaml           the hooks declaration: signature, component, registration, event types + schemas
+hooks/component/            the hooks component crate (register/unregister/status/list_targets); see its README
+wit/hooks/                  vendored lid:hooks-component WIT (lid-extensions owns it; scripts/check-wit.sh)
+tools/componentize/         wraps the component's core wasm into a component (scripts/build-component.sh)
 files/                      file contents, inlined into the manifest at build (`source:`)
 scripts/git-setup.sh        the boot script (git's credential helper and identity)
 schemas/                    vendored JSON Schemas (see below)
@@ -103,9 +133,15 @@ This repository is a worked example of it.
 ## Development
 
 CI (`.github/workflows/ci.yml`) validates the manifests against the JSON Schemas, runs
-[shellcheck](https://www.shellcheck.net/) on the scripts and runs `scripts/test.sh`. Run the lint locally with
+[shellcheck](https://www.shellcheck.net/) on the scripts, runs `scripts/test.sh`, and builds
+and tests the hooks component. Run the lint locally with
 `scripts/lint.sh`, the script's tests with `scripts/test.sh`, and the schema check with `pip install jsonschema pyyaml` and
-`python3 -I scripts/validate.py`.
+`python3 -I scripts/validate.py`. For the component: `cargo fmt --all --check`,
+`cargo clippy --workspace --all-targets --locked -- -D warnings` (and the same with
+`--target wasm32-unknown-unknown -p lid-github-hooks`), `cargo test --workspace --locked`
+(unit tests against a fake GitHub provider; no network, no secrets), and
+`scripts/build-component.sh` to build `dist/github.wasm`. The toolchain is pinned in
+`rust-toolchain.toml`.
 
 The schemas belong to lid-profiles, which is private, so copies are vendored in `schemas/`
 (see [`schemas/README.md`](schemas/README.md)); the schema job fails if they are missing.

@@ -41,6 +41,9 @@ Sources: [Managing your personal access tokens](https://docs.github.com/en/authe
    - **Pull requests**: Read and write (open and update pull requests)
    - **Metadata**: Read-only (GitHub adds it itself)
    - **Workflows**: Read and write, only if the agent may change files under `.github/workflows`
+   - **Administration**: Read and write, only if Lid should also receive events from a
+     repository (see Webhooks): installing a webhook needs it, and the sandbox's `gh`
+     permissions do not imply it
    - With the MCP server on, also **Issues** (Read and write to create or comment, Read-only to
      look) and **Actions** (Read-only)
 6. Click **Generate token** and copy it into Lid's credential form.
@@ -53,7 +56,8 @@ read public resources until an organization owner approves it.
 1. Open <https://github.com/settings/tokens/new> (Settings, Developer settings, Personal access
    tokens, **Tokens (classic)**, Generate new token, **Generate new token (classic)**).
 2. **Note**: for example `lid`. **Expiration**: choose one.
-3. Scopes: **repo**. Add **workflow** only to let the agent change `.github/workflows`.
+3. Scopes: **repo** (which on a repository you administer includes administering its
+   webhooks; add **workflow** only to let the agent change `.github/workflows`).
 4. Click **Generate token**.
 5. If the organization uses SAML single sign-on, click **Configure SSO** next to the token and
    **Authorize** the organization (see Failures).
@@ -66,6 +70,30 @@ read public resources until an organization owner approves it.
 3. Run the integration's test. It calls `GET https://api.github.com/user`, so it proves the
    token is valid and not expired. It does **not** prove the token can push to a repository: ask
    the agent to push a branch to a test repository to check that.
+
+## Webhooks (optional)
+
+If you want Lid handlers to fire on GitHub events, name the repositories in the instance's
+**Webhook repositories** setting (one `owner/name` per line), then press **Install** on the
+instance's Webhooks panel. Nothing is installed when you save: installation is that explicit
+press, per repository, and **Uninstall** removes the webhooks Lid installed. Lid installs one
+webhook per repository, for pull requests and issues, pointing at Lid's receiver; GitHub signs
+each delivery and Lid verifies it before firing.
+
+Installing a webhook needs a permission the sandbox's `gh` access does not imply: the token
+must be able to **administer webhooks** in that repository.
+
+- Fine-grained token: **Administration**: Read and write on that repository (add the
+  repository under **Repository access** too). Contents/Pull requests access is not enough:
+  a token that can push branches and open pull requests can still be refused here.
+- Classic token: the **repo** scope on a repository you administer covers it.
+
+Lid suggests repositories the token administers where GitHub exposes that; typing a repository
+by hand always works. If Install reports `permission_denied`, add the permission above (for a
+fine-grained token, also make sure that repository is selected and, for an organization, that
+the token has been approved). If it reports `not_found`, check the spelling is `owner/name`
+and that the token covers that repository. Re-running Install (Retry) after fixing the token
+is safe.
 
 ## Failures
 
@@ -80,6 +108,9 @@ read public resources until an organization owner approves it.
 | 403 naming the organization's token policy, or the organization missing from **Resource owner** | An organization owner restricts tokens (Organization settings, Personal access tokens, Settings). Ask an owner to allow the token type, or to approve the pending token (the policy **Require approval of fine-grained personal access tokens**, under Organization settings, Personal access tokens, Settings). An enterprise policy overrides the organization's. |
 | The integration fails at boot: `git's user.name is already set by something else; not changing it` (or `credential.helper`, `user.email`) | The sandbox image or another integration already set git's identity or credential helper. Remove that setting, or turn the attachment's `git` off and sign in some other way. |
 | MCP tools are missing or answer 403 | `mcp` is off, or the token lacks Issues or Actions. A fine-grained token covers one owner only. |
+| Webhook Install reports `permission_denied` (403), though the agent can push and open pull requests | Webhook administration is separate from `gh` access: a fine-grained token needs **Administration**: Read and write on that repository (and the repository selected under Repository access); a classic token needs **repo** on a repository you administer. Fix the token, then press Retry. |
+| Webhook Install reports `not_found` (404) for a repository you can open | The name is not `owner/name`, or the token does not cover that repository (fine-grained: add it under Repository access, with the right resource owner; or it is still pending approval). |
+| A handler on `github.pull_request`/`github.issues` never fires, though the webhook shows installed | Check the repository is in Webhook repositories and Install succeeded for it, and that the event is a pull request or issue event (comments are `issue_comment`, a different event). Deliveries Lid cannot verify are refused without firing. |
 
 Sources: [Setting a personal access token policy for your organization](https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/setting-a-personal-access-token-policy-for-your-organization),
 [Authorizing a personal access token for use with SAML single sign-on](https://docs.github.com/en/enterprise-cloud@latest/authentication/authenticating-with-saml-single-sign-on/authorizing-a-personal-access-token-for-use-with-saml-single-sign-on),

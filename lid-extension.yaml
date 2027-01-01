@@ -7,3 +7,5 @@ description: >-
 setup: setup.md
 integrations:
   - integrations/github.yaml
+hooks:
+  - hooks/github.yaml

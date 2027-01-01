@@ -36,6 +36,19 @@ parameters:
     scope: attachment
     kind: bool
     default: false
+  - name: repositories
+    title: Webhook repositories
+    description: >-
+      Optional. Repositories for this instance's webhooks, one `owner/name` per line.
+      Installing a webhook needs webhook-admin permission on the token (fine-grained
+      Administration: Read and write, or classic repo admin) -- more than the sandbox's
+      gh permissions. Lid suggests repositories the token administers where GitHub
+      exposes that; manual entry always works. Nothing installs until you press Install.
+    scope: instance
+    kind: string
+    required: false
+    default: ""
+    max_length: 4096
 credentials:
   - name: github
     title: GitHub personal access token
@@ -44,7 +57,8 @@ credentials:
       .github/workflows), or a fine-grained token with Contents and Pull requests read and
       write, plus Metadata read (add Workflows for .github/workflows, and Issues and Actions
       if the MCP server is on). A fine-grained token covers one owner, and an organization
-      may need to approve it.
+      may need to approve it. Only for webhooks: also needs Administration write
+      (fine-grained) or repo admin (classic) per webhook repository; see `repositories`.
     accepts:
       - type: static-secret
         rules:

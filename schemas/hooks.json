@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://heylid.com/schemas/lid-extension-hooks.json",
+  "title": "A hooks declaration file of an extension",
+  "description": "Epic heylid/lid-system-docs#230 (IN1). One file declares the hooks behaviour of one integration in the same extension: its signature scheme, its optional component (built-in {name, path} or custom {name, build, output, version?}), its registration mode and targets, an optional guide, and its event types. This vendored copy is lid-github's CI schema for the shape as declared here; lid-profiles owns the ingest validator, which also checks names across the manifest (integration exists, credential_slot exists, targets param exists, type names prefixed by the integration, mode/component agreement) -- scripts/validate.py mirrors those checks for CI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["integration", "signature", "types"],
+  "properties": {
+    "integration": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,29}$" },
+    "guide": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "signature": { "$ref": "#/definitions/signature" },
+    "component": { "$ref": "#/definitions/component" },
+    "registration": { "$ref": "#/definitions/registration" },
+    "types": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/definitions/event_type" }
+    }
+  },
+  "definitions": {
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "secret_source"],
+      "properties": {
+        "scheme": { "enum": ["hmac-sha256", "header-secret"] },
+        "header": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "encoding": { "enum": ["hex", "base64"] },
+        "prefix": { "type": "string", "maxLength": 50 },
+        "secret_source": {
+          "type": "string",
+          "pattern": "^(lid_generated|credential_slot:[a-z][a-z0-9_]{0,39})$"
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+        "path": {
+          "description": "Built-in form: the directory holding the component's crate, relative to the repository root.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+        },
+        "build": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "output": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "version": { "type": "string", "maxLength": 100 }
+      },
+      "anyOf": [
+        { "required": ["path"], "not": { "anyOf": [{ "required": ["build"] }, { "required": ["output"] }] } },
+        { "required": ["build", "output"], "not": { "required": ["path"] } }
+      ]
+    },
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["manual", "component"] },
+        "credential_slot": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+        "targets": { "$ref": "#/definitions/targets" }
+      }
+    },
+    "targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["param", "component_list", "singleton"] },
+        "param": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }
+      },
+      "anyOf": [
+        { "properties": { "kind": { "const": "param" } }, "required": ["kind", "param"] },
+        { "properties": { "kind": { "const": "component_list" } }, "required": ["kind", "param"] },
+        { "properties": { "kind": { "const": "singleton" } }, "required": ["kind"] }
+      ]
+    },
+    "event_type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "title", "description", "schema", "delivery"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9_]*$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "schema": { "type": "object" },
+        "delivery": { "$ref": "#/definitions/delivery" }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["direct", "wasm"] },
+        "match": { "$ref": "#/definitions/match" }
+      }
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "header": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "field": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "value": { "type": "string", "minLength": 1, "maxLength": 200 }
+      },
+      "anyOf": [
+        { "required": ["header", "value"] },
+        { "required": ["field", "value"] }
+      ]
+    }
+  }
+}

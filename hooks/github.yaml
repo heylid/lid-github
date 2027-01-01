@@ -1,0 +1,401 @@
+# Hooks declaration for the github integration (epic heylid/lid-system-docs#230, IN1/IN6/IN7/IN9/IN12).
+# One file declares one integration; `integration` must match an integration in lid-extension.yaml.
+# Field shapes follow IN1 as implemented for this declaration; schemas/hooks.json is the local
+# CI copy of the shape (lid-profiles owns the ingest validator and may refine spellings --
+# see hooks/component/README.md, "Contract assumptions").
+integration: github
+# The setup guide's "Webhooks" section (epic #139 guide, same file as the extension setup).
+guide: setup.md
+signature:
+  # Host fast-path HMAC verification (IN6): Lid verifies X-Hub-Signature-256 over the raw
+  # body with the per-registration secret Lid generates; the component never sees it.
+  scheme: hmac-sha256
+  header: X-Hub-Signature-256
+  encoding: hex
+  prefix: "sha256="
+  secret_source: lid_generated
+component:
+  # Built-in form (IN1, mirroring credential_types): `path` is the crate directory in this
+  # repo. lid-extensions seeds/pins the built component by `name` (its metadata slug) at
+  # ingest; the bytes are built from this crate, never committed.
+  name: github
+  path: hooks/component
+registration:
+  # mode: component (IN8/IN9): installation is explicit (Install/Retry/Uninstall/Refresh,
+  # never automatic on save) and runs the component's register/unregister ops through
+  # lid-extensions hostcalls with the bound `github` credential slot applied host-side.
+  mode: component
+  credential_slot: github
+  targets:
+    # Repositories to install a webhook in are named by the instance's `repositories`
+    # parameter (integrations/github.yaml): one `owner/name` per entry. The component's
+    # list_targets suggests repositories the token administers where GitHub exposes that;
+    # manual entry remains the fallback (IN9), and omission from a listing never deletes
+    # an existing registration.
+    kind: param
+    param: repositories
+types:
+  - name: github.pull_request
+    title: GitHub pull request
+    description: >-
+      A GitHub pull_request webhook delivery (the X-GitHub-Event header is `pull_request`).
+      The schema is a subset of GitHub's native payload: handlers may reference the declared
+      paths; undeclared native fields are preserved but not offered. Delivery is direct
+      (IN7): Lid verifies the signature, lenient-validates against this schema (required
+      fields plus declared-property types; extra properties allowed) and fires.
+    schema:
+      title: GitHub pull_request event
+      description: The subset of a GitHub pull_request webhook payload handlers may use.
+      type: object
+      required: [action, number, pull_request, repository, sender]
+      properties:
+        action:
+          type: string
+          title: Action
+          description: What happened to the pull request, for example opened, closed, or synchronize.
+          examples: [opened, closed, reopened, synchronize, edited]
+        number:
+          type: integer
+          title: Pull request number
+          description: The pull request's number within its repository.
+          examples: [42]
+        pull_request:
+          type: object
+          title: Pull request
+          description: The pull request object from GitHub's payload.
+          required: [number, title, state, html_url]
+          properties:
+            number:
+              type: integer
+              title: Number
+              description: The pull request's number within its repository.
+              examples: [42]
+            title:
+              type: string
+              title: Title
+              description: The pull request's title.
+              examples: ["Add login window"]
+            body:
+              type: [string, "null"]
+              title: Body
+              description: The pull request's body text, or null when it has none.
+              examples: ["Closes #7"]
+            state:
+              type: string
+              title: State
+              description: open or closed.
+              examples: [open]
+            merged:
+              type: boolean
+              title: Merged
+              description: Whether the pull request was merged.
+              examples: [false]
+            html_url:
+              type: string
+              title: URL
+              description: The pull request's page on github.com.
+              examples: ["https://github.com/octo/hello/pull/42"]
+            user:
+              $ref: "#/$defs/user"
+            head:
+              type: object
+              title: Head
+              description: The head branch the changes are coming from.
+              properties:
+                ref:
+                  type: string
+                  title: Branch
+                  description: The head branch name.
+                  examples: [login-window]
+                sha:
+                  type: string
+                  title: Commit
+                  description: The head commit's SHA.
+                  examples: ["abc1234"]
+                repo:
+                  type: [object, "null"]
+                  title: Head repository
+                  description: The repository the head branch belongs to, or null for a deleted fork.
+                  properties:
+                    full_name:
+                      type: string
+                      title: Full name
+                      description: The repository as owner/name.
+                      examples: ["octo/hello"]
+            base:
+              type: object
+              title: Base
+              description: The branch the pull request targets.
+              properties:
+                ref:
+                  type: string
+                  title: Branch
+                  description: The base branch name.
+                  examples: [main]
+                sha:
+                  type: string
+                  title: Commit
+                  description: The base commit's SHA.
+                  examples: ["def5678"]
+            labels:
+              type: array
+              title: Labels
+              description: Labels on the pull request.
+              items:
+                $ref: "#/$defs/label"
+            created_at:
+              type: string
+              title: Created at
+              description: When the pull request was created (ISO 8601, as GitHub sends it).
+              examples: ["2026-12-31T10:00:00Z"]
+            updated_at:
+              type: string
+              title: Updated at
+              description: When the pull request was last updated (ISO 8601, as GitHub sends it).
+              examples: ["2026-12-31T11:00:00Z"]
+        repository:
+          $ref: "#/$defs/repository"
+        sender:
+          $ref: "#/$defs/user"
+      examples:
+        - action: opened
+          number: 42
+          pull_request:
+            number: 42
+            title: Add login window
+            state: open
+            html_url: "https://github.com/octo/hello/pull/42"
+          repository:
+            full_name: octo/hello
+          sender:
+            login: ada
+      $defs:
+        user:
+          type: object
+          title: GitHub user
+          description: A GitHub user (author or sender).
+          required: [login]
+          properties:
+            login:
+              type: string
+              title: Login
+              description: The user's login name.
+              examples: [ada]
+            type:
+              type: string
+              title: Account type
+              description: User or Organization.
+              examples: [User]
+            html_url:
+              type: string
+              title: URL
+              description: The user's page on github.com.
+              examples: ["https://github.com/ada"]
+        label:
+          type: object
+          title: Label
+          description: A GitHub label.
+          required: [name]
+          properties:
+            name:
+              type: string
+              title: Name
+              description: The label's name.
+              examples: [bug]
+            color:
+              type: string
+              title: Color
+              description: The label's color as six hex digits, without a leading #.
+              examples: ["d73a4a"]
+        repository:
+          type: object
+          title: Repository
+          description: The repository the event is about.
+          required: [full_name]
+          properties:
+            full_name:
+              type: string
+              title: Full name
+              description: The repository as owner/name.
+              examples: ["octo/hello"]
+            html_url:
+              type: string
+              title: URL
+              description: The repository's page on github.com.
+              examples: ["https://github.com/octo/hello"]
+            private:
+              type: boolean
+              title: Private
+              description: Whether the repository is private.
+              examples: [true]
+            owner:
+              $ref: "#/$defs/user"
+    delivery:
+      mode: direct
+      match:
+        header: X-GitHub-Event
+        value: pull_request
+  - name: github.issues
+    title: GitHub issue
+    description: >-
+      A GitHub issues webhook delivery (the X-GitHub-Event header is `issues`; note GitHub
+      also uses `issue_comment` for comments, which this type does not cover). The schema is
+      a subset of GitHub's native payload. Delivery is direct (IN7): signature-verified,
+      lenient-validated, fired.
+    schema:
+      title: GitHub issues event
+      description: The subset of a GitHub issues webhook payload handlers may use.
+      type: object
+      required: [action, issue, repository, sender]
+      properties:
+        action:
+          type: string
+          title: Action
+          description: What happened to the issue, for example opened, closed, or reopened.
+          examples: [opened, closed, reopened, edited]
+        issue:
+          type: object
+          title: Issue
+          description: The issue object from GitHub's payload. An issue that is actually a pull request carries a `pull_request` field.
+          required: [number, title, state, html_url]
+          properties:
+            number:
+              type: integer
+              title: Number
+              description: The issue's number within its repository.
+              examples: [7]
+            title:
+              type: string
+              title: Title
+              description: The issue's title.
+              examples: ["Login window is blank"]
+            body:
+              type: [string, "null"]
+              title: Body
+              description: The issue's body text, or null when it has none.
+              examples: ["Steps to reproduce: ..."]
+            state:
+              type: string
+              title: State
+              description: open or closed.
+              examples: [open]
+            html_url:
+              type: string
+              title: URL
+              description: The issue's page on github.com.
+              examples: ["https://github.com/octo/hello/issues/7"]
+            user:
+              $ref: "#/$defs/user"
+            pull_request:
+              type: object
+              title: Pull request
+              description: Present only when the issue is a pull request; its url is the pull request's API URL.
+              properties:
+                url:
+                  type: string
+                  title: API URL
+                  description: The pull request's URL on api.github.com.
+                  examples: ["https://api.github.com/repos/octo/hello/pulls/42"]
+            labels:
+              type: array
+              title: Labels
+              description: Labels on the issue.
+              items:
+                $ref: "#/$defs/label"
+            assignees:
+              type: array
+              title: Assignees
+              description: Users assigned to the issue.
+              items:
+                $ref: "#/$defs/user"
+            created_at:
+              type: string
+              title: Created at
+              description: When the issue was created (ISO 8601, as GitHub sends it).
+              examples: ["2026-12-31T10:00:00Z"]
+            updated_at:
+              type: string
+              title: Updated at
+              description: When the issue was last updated (ISO 8601, as GitHub sends it).
+              examples: ["2026-12-31T11:00:00Z"]
+        repository:
+          $ref: "#/$defs/repository"
+        sender:
+          $ref: "#/$defs/user"
+      examples:
+        - action: opened
+          issue:
+            number: 7
+            title: Login window is blank
+            state: open
+            html_url: "https://github.com/octo/hello/issues/7"
+          repository:
+            full_name: octo/hello
+          sender:
+            login: ada
+      $defs:
+        user:
+          type: object
+          title: GitHub user
+          description: A GitHub user (author, assignee or sender).
+          required: [login]
+          properties:
+            login:
+              type: string
+              title: Login
+              description: The user's login name.
+              examples: [ada]
+            type:
+              type: string
+              title: Account type
+              description: User or Organization.
+              examples: [User]
+            html_url:
+              type: string
+              title: URL
+              description: The user's page on github.com.
+              examples: ["https://github.com/ada"]
+        label:
+          type: object
+          title: Label
+          description: A GitHub label.
+          required: [name]
+          properties:
+            name:
+              type: string
+              title: Name
+              description: The label's name.
+              examples: [bug]
+            color:
+              type: string
+              title: Color
+              description: The label's color as six hex digits, without a leading #.
+              examples: ["d73a4a"]
+        repository:
+          type: object
+          title: Repository
+          description: The repository the event is about.
+          required: [full_name]
+          properties:
+            full_name:
+              type: string
+              title: Full name
+              description: The repository as owner/name.
+              examples: ["octo/hello"]
+            html_url:
+              type: string
+              title: URL
+              description: The repository's page on github.com.
+              examples: ["https://github.com/octo/hello"]
+            private:
+              type: boolean
+              title: Private
+              description: Whether the repository is private.
+              examples: [true]
+            owner:
+              $ref: "#/$defs/user"
+    delivery:
+      mode: direct
+      match:
+        header: X-GitHub-Event
+        value: issues
