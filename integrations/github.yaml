@@ -45,7 +45,7 @@ parameters:
       gh permissions. Lid suggests repositories the token administers where GitHub
       exposes that; manual entry always works. Nothing installs until you press Install.
     scope: instance
-    kind: string
+    kind: multiline
     required: false
     default: ""
     max_length: 4096
