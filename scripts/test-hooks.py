@@ -69,6 +69,12 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("bad-targets-parameter", root, "targets parameter nope")
 
     root = fresh(tmp)
+    # The real declaration is component_list (epic 230 preview feedback): without a
+    # component there is no list_targets op to offer targets from.
+    mutate(root, lambda d: d.pop("component", None))
+    expect("component-list-without-component", root, "component_list needs a component")
+
+    root = fresh(tmp)
     mutate(root, lambda d: d.update(integration="nope"))
     expect("bad-integration", root, "integration nope")
 
