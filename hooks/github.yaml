@@ -41,12 +41,12 @@ types:
   - name: github.pull_request
     title: GitHub pull request
     description: >-
-      A GitHub pull_request webhook delivery (X-GitHub-Event: `pull_request`). Comments and
-      reviews are separate GitHub events (`issue_comment`, `pull_request_review_comment`,
-      `pull_request_review`), not subscribed by this component in v1. The schema is a subset
-      of GitHub's native payload; undeclared native fields are preserved but not offered.
-      Delivery is direct (IN7): signature-verified, lenient-validated (required fields plus
-      declared-property types; extra properties allowed), and fired.
+      A GitHub pull_request webhook delivery (X-GitHub-Event: `pull_request`). Conversation
+      comments arrive via `issue_comment`; reviews via `pull_request_review`,
+      `pull_request_review_comment`, `pull_request_review_thread` — all separate events,
+      not subscribed in v1. The schema is a subset of GitHub's payload; undeclared fields
+      are preserved but not offered. Delivery is direct (IN7): signature-verified,
+      lenient-validated (required fields plus declared-property types; extras allowed), fired.
     schema:
       title: GitHub pull_request event
       description: The subset of a GitHub pull_request webhook payload handlers may use.
@@ -59,7 +59,7 @@ types:
           description: >-
             What happened to the pull request. One of the enum values; handlers typically
             filter on `event.action` (for example `event.action == "opened"`).
-          enum: [assigned, unassigned, labeled, unlabeled, opened, edited, closed, reopened, synchronize, converted_to_draft, ready_for_review, locked, unlocked, review_requested, review_removed, auto_merge_enabled, auto_merge_disabled, enqueued, dequeued, milestoned, demilestoned]
+          enum: [assigned, unassigned, labeled, unlabeled, opened, edited, closed, reopened, synchronize, converted_to_draft, ready_for_review, locked, unlocked, review_requested, review_request_removed, auto_merge_enabled, auto_merge_disabled, enqueued, dequeued, milestoned, demilestoned, stacked]
         number:
           type: integer
           title: Pull request number
@@ -262,7 +262,7 @@ types:
           description: >-
             What happened to the issue. One of the enum values; handlers typically filter
             on `event.action` (for example `event.action == "opened"`).
-          enum: [opened, edited, deleted, milestoned, demilestoned, labeled, unlabeled, assigned, unassigned, closed, reopened, pinned, unpinned, transferred, locked, unlocked]
+          enum: [opened, edited, deleted, milestoned, demilestoned, labeled, unlabeled, assigned, unassigned, closed, reopened, pinned, unpinned, transferred, locked, unlocked, field_added, field_removed, typed, untyped, status_changed]
         issue:
           type: object
           title: Issue
