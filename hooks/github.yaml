@@ -41,11 +41,12 @@ types:
   - name: github.pull_request
     title: GitHub pull request
     description: >-
-      A GitHub pull_request webhook delivery (the X-GitHub-Event header is `pull_request`).
-      The schema is a subset of GitHub's native payload: handlers may reference the declared
-      paths; undeclared native fields are preserved but not offered. Delivery is direct
-      (IN7): Lid verifies the signature, lenient-validates against this schema (required
-      fields plus declared-property types; extra properties allowed) and fires.
+      A GitHub pull_request webhook delivery (X-GitHub-Event: `pull_request`). Comments and
+      reviews are separate GitHub events (`issue_comment`, `pull_request_review_comment`,
+      `pull_request_review`), not subscribed by this component in v1. The schema is a subset
+      of GitHub's native payload; undeclared native fields are preserved but not offered.
+      Delivery is direct (IN7): signature-verified, lenient-validated (required fields plus
+      declared-property types; extra properties allowed), and fired.
     schema:
       title: GitHub pull_request event
       description: The subset of a GitHub pull_request webhook payload handlers may use.
@@ -55,8 +56,10 @@ types:
         action:
           type: string
           title: Action
-          description: What happened to the pull request, for example opened, closed, or synchronize.
-          examples: [opened, closed, reopened, synchronize, edited]
+          description: >-
+            What happened to the pull request. One of the enum values; handlers typically
+            filter on `event.action` (for example `event.action == "opened"`).
+          enum: [assigned, unassigned, labeled, unlabeled, opened, edited, closed, reopened, synchronize, converted_to_draft, ready_for_review, locked, unlocked, review_requested, review_removed, auto_merge_enabled, auto_merge_disabled, enqueued, dequeued, milestoned, demilestoned]
         number:
           type: integer
           title: Pull request number
@@ -87,6 +90,7 @@ types:
               type: string
               title: State
               description: open or closed.
+              enum: [open, closed]
               examples: [open]
             merged:
               type: boolean
@@ -241,10 +245,11 @@ types:
   - name: github.issues
     title: GitHub issue
     description: >-
-      A GitHub issues webhook delivery (the X-GitHub-Event header is `issues`; note GitHub
-      also uses `issue_comment` for comments, which this type does not cover). The schema is
-      a subset of GitHub's native payload. Delivery is direct (IN7): signature-verified,
-      lenient-validated, fired.
+      A GitHub issues webhook delivery (X-GitHub-Event: `issues`). Comments are a separate
+      GitHub event (`issue_comment`), not covered by this type and not subscribed in v1;
+      pull-request comments and reviews likewise use `pull_request_review_comment` and
+      `pull_request_review`. The schema is a subset of GitHub's native payload. Delivery is
+      direct (IN7): signature-verified, lenient-validated, fired.
     schema:
       title: GitHub issues event
       description: The subset of a GitHub issues webhook payload handlers may use.
@@ -254,8 +259,10 @@ types:
         action:
           type: string
           title: Action
-          description: What happened to the issue, for example opened, closed, or reopened.
-          examples: [opened, closed, reopened, edited]
+          description: >-
+            What happened to the issue. One of the enum values; handlers typically filter
+            on `event.action` (for example `event.action == "opened"`).
+          enum: [opened, edited, deleted, milestoned, demilestoned, labeled, unlabeled, assigned, unassigned, closed, reopened, pinned, unpinned, transferred, locked, unlocked]
         issue:
           type: object
           title: Issue
@@ -281,6 +288,7 @@ types:
               type: string
               title: State
               description: open or closed.
+              enum: [open, closed]
               examples: [open]
             html_url:
               type: string
